@@ -2663,7 +2663,7 @@ Transform:
   m_GameObject: {fileID: 1057731090}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -2.9853802, y: 1.115, z: 1.3836198}
+  m_LocalPosition: {x: -3.389, y: 1.115, z: 2.824}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3544,6 +3544,52 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1637568387
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1637568389}
+  - component: {fileID: 1637568388}
+  m_Layer: 0
+  m_Name: MouseInputManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1637568388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637568387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292198ff1f6de5346bba733eafdd4fea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RailcarMouseInteraction
+  playerCamera: {fileID: 2098038523}
+  interactDistance: 20
+--- !u!4 &1637568389
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637568387}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -9.35899, y: 0, z: 9.25996}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1696167832
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3881,6 +3927,7 @@ MonoBehaviour:
   editorJwtToken: 
   editorSessionToken: 
   editorModuleId: 
+  editorScenarioIndex: 0
 --- !u!4 &1720352671
 Transform:
   m_ObjectHideFlags: 0
@@ -3970,7 +4017,15 @@ MonoBehaviour:
   frontBubbleAnchor: {fileID: 1057731091}
   sideBubbleAnchor: {fileID: 2086174818}
   topBubbleAnchor: {fileID: 1567078796}
-  stepItems:
+  stepObjects:
+  - {fileID: 1696167833}
+  - {fileID: 0}
+  - {fileID: 700985608}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  stepGlowItems:
   - {fileID: 1696167835}
   - {fileID: 0}
   - {fileID: 700985610}
@@ -4914,6 +4969,7 @@ GameObject:
   - component: {fileID: 2098038522}
   - component: {fileID: 2098038521}
   - component: {fileID: 2098038520}
+  - component: {fileID: 2098038524}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -5148,6 +5204,19 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!114 &2098038524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2098038518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19acab94e77744741b51597dcffd16d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DesktopMouseLook
+  sensitivity: 0.15
 --- !u!1001 &2116663338
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5390,6 +5459,7 @@ SceneRoots:
   - {fileID: 1221515044}
   - {fileID: 548625879}
   - {fileID: 846527434}
+  - {fileID: 1637568389}
   - {fileID: 1720352671}
   - {fileID: 434009863}
   - {fileID: 1696167832}

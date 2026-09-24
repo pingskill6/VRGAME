@@ -5,9 +5,12 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Main VR Scene.unity
     guid: c9b7ad0b3529e5841bf943911338a7c8
+  - enabled: 1
+    path: Assets/Scenes/RailcarPreInspectionScene.unity
+    guid: 3db2c5e4ad1e77d4dbcae5161ba073bb
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: b2b9b0447fb3f8542a7187b4a23a5b6b, type: 2}

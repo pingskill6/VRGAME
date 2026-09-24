@@ -6,37 +6,52 @@ using UnityEngine.Networking;
 [System.Serializable]
 public class ProgressPayload
 {
-    public string session_id;
-    public string module_id;
-    public string scenario_id;
     public int scenario_index;
     public string status;
+    public int score_delta;
 }
 
 public class APIManager : MonoBehaviour
 {
-    public string progressUrl = "http://localhost:8000/api/sessions/";
+    [Header("Backend")]
+    public string baseUrl = "http://127.0.0.1:8000";
 
-    public void SendScenarioCompleted(string scenarioId, int scenarioIndex)
+    public void SendStepCompleted(int scenarioIndex, int scoreDelta = 0)
     {
-        StartCoroutine(PostProgress(scenarioId, scenarioIndex));
+        StartCoroutine(PostProgress(scenarioIndex, "completed", scoreDelta));
     }
 
-    private IEnumerator PostProgress(string scenarioId, int scenarioIndex)
+    public void SendStepFailed(int scenarioIndex, int scoreDelta = 0)
     {
+        StartCoroutine(PostProgress(scenarioIndex, "failed", scoreDelta));
+    }
+
+    private IEnumerator PostProgress(int scenarioIndex, string status, int scoreDelta)
+    {
+        if (string.IsNullOrEmpty(LaunchArgsManager.SessionToken))
+        {
+            Debug.LogError("SessionToken is missing. Cannot send progress.");
+            yield break;
+        }
+
+        if (string.IsNullOrEmpty(LaunchArgsManager.JwtToken))
+        {
+            Debug.LogError("JwtToken is missing. Cannot send progress.");
+            yield break;
+        }
+
+        string progressUrl = $"{baseUrl}/api/sessions/{LaunchArgsManager.SessionToken}/progress";
+
         ProgressPayload payload = new ProgressPayload
         {
-            session_id = LaunchArgsManager.SessionId,
-            module_id = LaunchArgsManager.ModuleId,
-            scenario_id = scenarioId,
             scenario_index = scenarioIndex,
-            status = "completed"
+            status = status,
+            score_delta = scoreDelta
         };
 
         string json = JsonUtility.ToJson(payload);
 
-        string url = progressUrl + LaunchArgsManager.SessionId + "/progress";
-        UnityWebRequest request = new UnityWebRequest(url, "POST");
+        UnityWebRequest request = new UnityWebRequest(progressUrl, "POST");
         byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
 
         request.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -45,18 +60,23 @@ public class APIManager : MonoBehaviour
         request.SetRequestHeader("Content-Type", "application/json");
         request.SetRequestHeader("Authorization", "Bearer " + LaunchArgsManager.JwtToken);
 
-        Debug.Log("Sending scenario progress: " + json);
+        Debug.Log("Sending progress to backend...");
+        Debug.Log("POST URL: " + progressUrl);
+        Debug.Log("POST Body: " + json);
 
         yield return request.SendWebRequest();
 
         if (request.result == UnityWebRequest.Result.Success)
         {
-            Debug.Log("Scenario progress sent: " + scenarioId);
+            Debug.Log("Progress sent successfully.");
+            Debug.Log("Response: " + request.downloadHandler.text);
         }
         else
         {
-            Debug.LogError("Progress send failed: " + request.error);
-            Debug.LogError(request.downloadHandler.text);
+            Debug.LogError("Progress send failed.");
+            Debug.LogError("Error: " + request.error);
+            Debug.LogError("Response Code: " + request.responseCode);
+            Debug.LogError("Response Body: " + request.downloadHandler.text);
         }
     }
 }

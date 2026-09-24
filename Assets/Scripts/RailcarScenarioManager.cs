@@ -1,6 +1,7 @@
 using UnityEngine;
 using TMPro;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class RailcarScenarioManager : MonoBehaviour
 {
@@ -20,8 +21,11 @@ public class RailcarScenarioManager : MonoBehaviour
     public Transform sideBubbleAnchor;
     public Transform topBubbleAnchor;
 
-    [Header("Clickable / Glow Objects")]
-    public GlowableItem[] stepItems;
+    [Header("Clickable Objects In Scenario Order")]
+    public GameObject[] stepObjects;
+
+    [Header("Glow Items In Scenario Order")]
+    public GlowableItem[] stepGlowItems;
 
     [Header("Input")]
     public InputActionReference confirmAction;
@@ -51,18 +55,19 @@ public class RailcarScenarioManager : MonoBehaviour
 
     void Start()
     {
-        // Start at the front of the railcar for blue flag/derail + hand brake.
-        if (teleportManager != null)
+        currentScenarioIndex = LaunchArgsManager.ScenarioIndex;
+
+        Debug.Log("Starting Railcar module at scenario index: " + currentScenarioIndex);
+
+        HideCompletedInspectionObjects();
+
+        if (stepMessages != null && currentScenarioIndex >= stepMessages.Length)
         {
-            teleportManager.MoveToFront();
+            ShowCompletion();
+            return;
         }
 
-        // Put bubble near front inspection area.
-        if (bubbleMover != null && frontBubbleAnchor != null)
-        {
-            bubbleMover.MoveBubbleTo(frontBubbleAnchor);
-        }
-
+        PositionPlayerAndBubbleForCurrentStep();
         ShowCurrentStep();
     }
 
@@ -70,10 +75,9 @@ public class RailcarScenarioManager : MonoBehaviour
     {
         if (moduleCompleted) return;
 
-        // Steps 0 and 2 require object interaction.
-        if (CurrentStepRequiresObjectClick())
+        if (CurrentStepRequiresObjectInteraction())
         {
-            Debug.Log("This step requires clicking or grabbing the highlighted inspection object.");
+            Debug.Log("This step requires interacting with the highlighted inspection object.");
 
             if (bubbleText != null && currentScenarioIndex < stepMessages.Length)
             {
@@ -111,40 +115,26 @@ public class RailcarScenarioManager : MonoBehaviour
             return;
         }
 
-        Debug.Log("Railcar inspection step completed: " + currentScenarioIndex);
+        int indexToSend = currentScenarioIndex;
 
-        // Send progress to backend.
+        Debug.Log("Railcar inspection step completed: " + indexToSend);
+
         if (apiManager != null)
         {
-            apiManager.SendStepCompleted(currentScenarioIndex, 0);
+            apiManager.SendStepCompleted(indexToSend, 0);
         }
         else
         {
             Debug.LogWarning("APIManager not assigned on RailcarScenarioManager.");
         }
 
-        TurnOffCurrentGlow();
-
-        // After step 1, teleport from front to side.
-        // Step 0 = blue flag/derail
-        // Step 1 = hand brake
-        if (currentScenarioIndex == 1)
-        {
-            if (teleportManager != null)
-            {
-                teleportManager.MoveToSide();
-            }
-
-            if (bubbleMover != null && sideBubbleAnchor != null)
-            {
-                bubbleMover.MoveBubbleTo(sideBubbleAnchor);
-            }
-        }
+        HideInspectionObjectForStep(indexToSend);
 
         currentScenarioIndex++;
 
         if (currentScenarioIndex < stepMessages.Length)
         {
+            PositionPlayerAndBubbleForCurrentStep();
             ShowCurrentStep();
         }
         else
@@ -153,10 +143,161 @@ public class RailcarScenarioManager : MonoBehaviour
         }
     }
 
-    private bool CurrentStepRequiresObjectClick()
+    private void PositionPlayerAndBubbleForCurrentStep()
     {
-        // Only blue flag/derail and defect card are object-interaction steps.
-        return currentScenarioIndex == 0 || currentScenarioIndex == 2;
+        if (currentScenarioIndex <= 1)
+        {
+            MoveToFrontArea();
+        }
+        else if (currentScenarioIndex < stepMessages.Length)
+        {
+            MoveToSideArea();
+        }
+    }
+    void Update(){
+    if (moduleCompleted)
+        return;
+
+        if (Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame){
+            if (!CurrentStepRequiresObjectInteraction())
+            {
+            CompleteStep(currentScenarioIndex);
+            }
+        }
+    }
+    private void MoveToFrontArea()
+    {
+        if (teleportManager != null)
+        {
+            teleportManager.MoveToFront();
+        }
+
+        if (bubbleMover != null && frontBubbleAnchor != null)
+        {
+            bubbleMover.MoveBubbleTo(frontBubbleAnchor);
+        }
+    }
+
+    private void MoveToSideArea()
+    {
+        if (teleportManager != null)
+        {
+            teleportManager.MoveToSide();
+        }
+
+        if (bubbleMover != null && sideBubbleAnchor != null)
+        {
+            bubbleMover.MoveBubbleTo(sideBubbleAnchor);
+        }
+    }
+
+    private void HideCompletedInspectionObjects()
+    {
+        for (int i = 0; i < currentScenarioIndex; i++)
+        {
+            HideInspectionObjectForStep(i);
+        }
+    }
+
+    private void HideInspectionObjectForStep(int index)
+    {
+        if (!StepHasPhysicalObject(index)) return;
+
+        if (stepObjects != null &&
+            index >= 0 &&
+            index < stepObjects.Length &&
+            stepObjects[index] != null)
+        {
+            foreach (Renderer r in stepObjects[index].GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = false;
+            }
+
+            foreach (Collider c in stepObjects[index].GetComponentsInChildren<Collider>(true))
+            {
+                c.enabled = false;
+            }
+
+            XRGrabInteractable grab = stepObjects[index].GetComponentInChildren<XRGrabInteractable>(true);
+            if (grab != null)
+            {
+                grab.enabled = false;
+            }
+
+            XRSimpleInteractable simple = stepObjects[index].GetComponentInChildren<XRSimpleInteractable>(true);
+            if (simple != null)
+            {
+                simple.enabled = false;
+            }
+
+            RailcarInspectionPoint point = stepObjects[index].GetComponentInChildren<RailcarInspectionPoint>(true);
+            if (point != null)
+            {
+                point.SetInspected(true);
+            }
+        }
+
+        if (stepGlowItems != null &&
+            index >= 0 &&
+            index < stepGlowItems.Length &&
+            stepGlowItems[index] != null)
+        {
+            stepGlowItems[index].SetGlow(false);
+        }
+    }
+
+    private void ShowInspectionObjectForStep(int index)
+    {
+        if (!StepHasPhysicalObject(index)) return;
+
+        if (stepObjects != null &&
+            index >= 0 &&
+            index < stepObjects.Length &&
+            stepObjects[index] != null)
+        {
+            stepObjects[index].SetActive(true);
+
+            foreach (Renderer r in stepObjects[index].GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = true;
+            }
+
+            foreach (Collider c in stepObjects[index].GetComponentsInChildren<Collider>(true))
+            {
+                c.enabled = true;
+            }
+
+            XRGrabInteractable grab = stepObjects[index].GetComponentInChildren<XRGrabInteractable>(true);
+            if (grab != null)
+            {
+                grab.enabled = true;
+            }
+
+            XRSimpleInteractable simple = stepObjects[index].GetComponentInChildren<XRSimpleInteractable>(true);
+            if (simple != null)
+            {
+                simple.enabled = true;
+            }
+
+            RailcarInspectionPoint point = stepObjects[index].GetComponentInChildren<RailcarInspectionPoint>(true);
+            if (point != null)
+            {
+                point.SetInspected(false);
+            }
+        }
+    }
+
+    private bool StepHasPhysicalObject(int index)
+    {
+        // Step 0 = blue flag / derailment
+        // Step 2 = defect card
+        return index == 0 || index == 2;
+    }
+
+    private bool CurrentStepRequiresObjectInteraction()
+    {
+        return StepHasPhysicalObject(currentScenarioIndex);
     }
 
     private void ShowCurrentStep()
@@ -175,11 +316,13 @@ public class RailcarScenarioManager : MonoBehaviour
 
         TurnOffAllGlows();
 
+        ShowInspectionObjectForStep(currentScenarioIndex);
+
         if (bubbleText != null)
         {
             bubbleText.text = stepMessages[currentScenarioIndex];
 
-            if (CurrentStepRequiresObjectClick())
+            if (CurrentStepRequiresObjectInteraction())
             {
                 bubbleText.text += "\n\nInteract with the highlighted object to continue.";
             }
@@ -193,13 +336,12 @@ public class RailcarScenarioManager : MonoBehaviour
             Debug.LogWarning("Bubble Text is not assigned.");
         }
 
-        // Glow only object-interaction steps.
-        if (CurrentStepRequiresObjectClick() &&
-            stepItems != null &&
-            currentScenarioIndex < stepItems.Length &&
-            stepItems[currentScenarioIndex] != null)
+        if (CurrentStepRequiresObjectInteraction() &&
+            stepGlowItems != null &&
+            currentScenarioIndex < stepGlowItems.Length &&
+            stepGlowItems[currentScenarioIndex] != null)
         {
-            stepItems[currentScenarioIndex].SetGlow(true);
+            stepGlowItems[currentScenarioIndex].SetGlow(true);
         }
     }
 
@@ -208,13 +350,11 @@ public class RailcarScenarioManager : MonoBehaviour
         moduleCompleted = true;
         TurnOffAllGlows();
 
-        // Move player to top of railcar.
         if (teleportManager != null)
         {
             teleportManager.MoveToTop();
         }
 
-        // Move bubble to top railcar area.
         if (bubbleMover != null && topBubbleAnchor != null)
         {
             bubbleMover.MoveBubbleTo(topBubbleAnchor);
@@ -230,21 +370,11 @@ public class RailcarScenarioManager : MonoBehaviour
         Debug.Log("Railcar pre-inspection complete. Moved to top for next module preview.");
     }
 
-    private void TurnOffCurrentGlow()
-    {
-        if (stepItems != null &&
-            currentScenarioIndex < stepItems.Length &&
-            stepItems[currentScenarioIndex] != null)
-        {
-            stepItems[currentScenarioIndex].SetGlow(false);
-        }
-    }
-
     private void TurnOffAllGlows()
     {
-        if (stepItems == null) return;
+        if (stepGlowItems == null) return;
 
-        foreach (GlowableItem item in stepItems)
+        foreach (GlowableItem item in stepGlowItems)
         {
             if (item != null)
             {

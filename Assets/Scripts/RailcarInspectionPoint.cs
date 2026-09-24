@@ -9,7 +9,12 @@ public class RailcarInspectionPoint : MonoBehaviour
 
     public void OnInspect()
     {
-        if (hasBeenInspected) return;
+        if (hasBeenInspected)
+        {
+            Debug.Log("Inspection point already completed: " + stepIndex);
+            return;
+        }
+
         hasBeenInspected = true;
 
         Debug.Log("Inspected railcar point: " + stepIndex);
@@ -22,5 +27,10 @@ public class RailcarInspectionPoint : MonoBehaviour
         {
             Debug.LogWarning("RailcarScenarioManager not assigned on " + gameObject.name);
         }
+    }
+
+    public void SetInspected(bool inspected)
+    {
+        hasBeenInspected = inspected;
     }
 }
